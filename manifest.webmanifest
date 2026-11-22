@@ -1,0 +1,32 @@
+{
+  "name": "Dashboard Stok ALL PL - Internasional Komputer",
+  "short_name": "Stok PL Inter",
+  "description": "Cek stok 4 cabang, harga, brosur PL & katalog Internasional Komputer",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b3fb3",
+  "theme_color": "#24479a",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
