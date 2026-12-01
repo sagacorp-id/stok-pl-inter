@@ -810,7 +810,7 @@ textarea.wa{width:100%;min-height:200px;border:1px solid var(--line);border-radi
     <div class="main">
       <div class="leftcol" id="supCol">
       <section class="glass sup admin-only" id="supPanel" aria-label="Cek PL supplier">
-        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h2>PL Supplier</h2><div class="sub" id="supInfo">PL Platinum, HPP Rakitan, ASUS AGP. Dibaca langsung dari Google Sheet.</div></div><button class="btn sm" id="supReload" type="button">Muat ulang PL</button></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h2>PL Supplier</h2><div class="sub" id="supInfo">Semua file di folder Drive PL ALL UPDATE: Google Sheet &amp; Excel (.xlsx), semua tab.</div></div><a class="btn sm" href="https://drive.google.com/drive/folders/1s3sNUdLjlL7Kpg8Xcqgs84cb3wVoAgb_" target="_blank" rel="noopener" title="Upload / ganti PL di folder ini">📂 Folder PL</a><button class="btn sm" id="supReload" type="button">Muat ulang PL</button></div>
         <div class="bar2"><input id="sq" class="search" type="search" placeholder="Cari di PL supplier, mis. ddr4 8gb, ssd nvme 512, rtx 4060" autocomplete="off" aria-label="Cari PL supplier">
           <select id="sSrc" aria-label="Sumber PL"><option value="">Semua PL</option></select>
           <label class="chk"><input type="checkbox" id="sReady"> Hanya ada/ready</label></div>
@@ -935,7 +935,7 @@ textarea.wa{width:100%;min-height:200px;border:1px solid var(--line);border-radi
       </div>
     </div>
   </section>
-  <footer class="ver"><div class="vline"><span>Dashboard Stok ALL PL</span><b id="verTag">v1.5</b><span>Internasional Komputer</span></div>
+  <footer class="ver"><div class="vline"><span>Dashboard Stok ALL PL</span><b id="verTag">v1.5.1</b><span>Internasional Komputer</span></div>
     <div class="sig" title="SG"><span class="sgn">SG</span><svg class="swash" viewBox="0 0 120 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12 C 25 3, 55 17, 78 9 S 108 4, 117 7"/></svg></div></footer>
 </div>
 <div id="simPick" role="dialog" aria-modal="true" aria-labelledby="spT"><div class="spbox">
@@ -1403,7 +1403,7 @@ const SUP_NAME=[[/PLATINUM/i,"PL Platinum"],[/HPP\s*RAKITAN/i,"HPP Rakitan"],[/A
 const SUP_SKIP_FILE=/MYBIZZ|UPDATE STOK/i;
 let supSourceList=SUP_SOURCES.slice();
 function supNameOf(title){const m=SUP_NAME.find(x=>x[0].test(title));if(m)return m[1];
-  let t=String(title).replace(/\b(PRICE ?LIST|PRICELIST)\b/ig," ").replace(/\b\d{1,2}[\s-]*(JAN|FEB|MAR|APR|MEI|MAY|JUN|JUL|AGU|AGT|AUG|SEP|OKT|OCT|NOV|DES|DEC)[A-Z]*\b/ig," ").replace(/\b(JANUARI|FEBRUARI|MARET|APRIL|JUNI|JULI|AGUSTUS|SEPTEMBER|OKTOBER|NOVEMBER|DESEMBER)\b/ig," ").replace(/\b20\d\d\b/g," ").replace(/^\s*PL\s+/i,"").replace(/\s+/g," ").trim();
+  let t=String(title).replace(/\.(xlsx|xlsm|xls|csv|pdf)$/i,"").replace(/\b(PRICE ?LIST|PRICELIST)\b/ig," ").replace(/\b\d{1,2}[\s-]*(JAN|FEB|MAR|APR|MEI|MAY|JUN|JUL|AGU|AGT|AUG|SEP|OKT|OCT|NOV|DES|DEC)[A-Z]*\b/ig," ").replace(/\b(JANUARI|FEBRUARI|MARET|APRIL|JUNI|JULI|AGUSTUS|SEPTEMBER|OKTOBER|NOVEMBER|DESEMBER)\b/ig," ").replace(/\b20\d\d\b/g," ").replace(/^\s*PL\s+/i,"").replace(/\s+/g," ").trim();
   return t?("PL "+t.toUpperCase()):title;}
 async function supSources(force){const sheets=plFiles.filter(f=>/spreadsheet/.test(f.mime)&&!SUP_SKIP_FILE.test(f.title));if(!sheets.length)return SUP_SOURCES.slice();
   const byName={};sheets.forEach(f=>{const n=supNameOf(f.title);if(!byName[n]||Date.parse(f.modified)>Date.parse(byName[n].modified))byName[n]=Object.assign({},f,{src:n});});
@@ -1895,8 +1895,12 @@ $("simReset").addEventListener("click",()=>{sim={};simJasa=0;$("simJasa").value=
 $("simCheck").addEventListener("click",()=>{renderCompat();const b=$("simCompat").parentNode;b.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});flash(b,"pop");});
 $("simCopy").addEventListener("click",()=>copyText($("simWa"),$("simCopyMsg")));
 /* ---------- versi & catatan pembaruan (popup hanya untuk admin) ---------- */
-const APP_VERSION="1.5";
-const CHANGELOG=[{v:"1.5",tgl:"29 November 2026",judul:"Link penawaran untuk customer",items:[
+const APP_VERSION="1.5.1";
+const CHANGELOG=[{v:"1.5.1",tgl:"2 Desember 2026",judul:"PL supplier langsung dari folder Drive",items:[
+  ["up","PL Supplier membaca semua file di folder Drive PL ALL UPDATE, termasuk Excel (.xlsx) dengan banyak tab, juga di versi pratinjau claude.ai"],
+  ["new","Tombol 📂 Folder PL di tab PL Supplier untuk langsung upload / ganti PL"],
+  ["fix","Masa berlaku link penawaran kini juga terbaca untuk PL yang namanya tanpa tahun (mis. PL SECOND KRA 27 NOVEMBER)"]]},
+ {v:"1.5",tgl:"29 November 2026",judul:"Link penawaran untuk customer",items:[
   ["new","Tombol 🔗 Buat link penawaran di tab Rekomendasi: satu link berisi foto, spek, harga, garansi, dan cabang yang ready"],
   ["new","Halaman penawaran punya tombol Saya tertarik yang langsung membuka WhatsApp cabang sesuai PL"],
   ["new","Link otomatis kedaluwarsa saat PL produknya diperbarui: harga disembunyikan dan customer diarahkan tanya harga terbaru"],
