@@ -1405,25 +1405,31 @@ let supSourceList=SUP_SOURCES.slice();
 function supNameOf(title){const m=SUP_NAME.find(x=>x[0].test(title));if(m)return m[1];
   let t=String(title).replace(/\.(xlsx|xlsm|xls|csv|pdf)$/i,"").replace(/\b(PRICE ?LIST|PRICELIST)\b/ig," ").replace(/\b\d{1,2}[\s-]*(JAN|FEB|MAR|APR|MEI|MAY|JUN|JUL|AGU|AGT|AUG|SEP|OKT|OCT|NOV|DES|DEC)[A-Z]*\b/ig," ").replace(/\b(JANUARI|FEBRUARI|MARET|APRIL|JUNI|JULI|AGUSTUS|SEPTEMBER|OKTOBER|NOVEMBER|DESEMBER)\b/ig," ").replace(/\b20\d\d\b/g," ").replace(/^\s*PL\s+/i,"").replace(/\s+/g," ").trim();
   return t?("PL "+t.toUpperCase()):title;}
-async function supSources(force){const sheets=plFiles.filter(f=>/spreadsheet/.test(f.mime)&&!SUP_SKIP_FILE.test(f.title));if(!sheets.length)return SUP_SOURCES.slice();
+/* sumber PL supplier = file Google Sheet / Excel (.xlsx, .xls, .ods) yang ADA di folder PL ALL UPDATE.
+   Tidak lagi jatuh ke ID PL lama di luar folder (itu yang membuat "denied"). */
+const SUP_FILE_MIME=/google-apps\.spreadsheet|spreadsheetml|ms-excel|opendocument\.spreadsheet/;
+async function supSources(force){const sheets=plFiles.filter(f=>SUP_FILE_MIME.test(f.mime)&&!SUP_SKIP_FILE.test(f.title));
+  if(!sheets.length){supErr.push("Belum ada file PL Sheet/Excel di folder PL ALL UPDATE");return[];}
   const byName={};sheets.forEach(f=>{const n=supNameOf(f.title);if(!byName[n]||Date.parse(f.modified)>Date.parse(byName[n].modified))byName[n]=Object.assign({},f,{src:n});});
   const opts={cache:{staleTime:force?0:30*60*1000,gcTime:12*3600*1000,refresh:!!force}};
-  const list=await Promise.all(Object.values(byName).map(async f=>{const known=SUP_SOURCES.find(S=>S.id===f.id);
+  const list=await Promise.all(Object.values(byName).map(async f=>{
     try{const r=await callRetry("Google Spreadsheet","get_spreadsheet",{spreadsheetId:f.id,fields:["sheets.properties.title","sheets.properties.hidden"]},opts);
       let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p);}catch(e){}}const c=(p&&(p.content||p))||{};
       const tl=(c.sheets||[]).filter(x=>x.properties&&!x.properties.hidden).map(x=>x.properties.title).slice(0,40);
-      if(tl.length)return{id:f.id,src:f.src,title:f.title,sheets:tl};}catch(e){}
-    return known?Object.assign({},known,{src:f.src,title:f.title}):{id:f.id,src:f.src,title:f.title,sheets:["Sheet1"]};}));
-  return list;}
+      if(tl.length)return{id:f.id,src:f.src,title:f.title,sheets:tl};
+      supErr.push(f.src+" ("+f.title+"): tidak ada tab yang terbaca");}
+    catch(e){supErr.push(f.src+" ("+f.title+"): "+((e&&e.message)||(e&&e.code)||"error"));}
+    return null;}));
+  return list.filter(Boolean);}
 async function loadSuppliers(force){if(!mcp||!isAdmin()||supState==="loading")return;supState="loading";supErr=[];renderSupInfo();
-  try{supSourceList=await supSources(force);}catch(e){supSourceList=SUP_SOURCES.slice();}
+  try{supSourceList=await supSources(force);}catch(e){supSourceList=[];supErr.push((e&&e.message)||"daftar PL gagal dibaca");}
   const jobs=[];supSourceList.forEach(S=>S.sheets.forEach(sh=>jobs.push({S,sh})));const out=[];let done=0;
   const opts={cache:{staleTime:force?0:30*60*1000,gcTime:12*3600*1000,refresh:!!force}};
   async function run(j){try{const r=await callRetry("Google Spreadsheet","get_values",{spreadsheetId:j.S.id,range:"'"+j.sh+"'!A1:AF1500"},opts);
       let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p);}catch(e){}}
       const rows=(p&&p.values)||[];const tdate=((j.S.title||"").match(/\d{1,2}\s+[A-Za-z]{3,}\s+20\d\d/)||[""])[0];
       supDedupe(parseSupplierSheet(j.S.src,j.sh,rows)).forEach(x=>{if(!x.stamp&&tdate)x.stamp=tdate;out.push(supPrep(x));});}
-    catch(e){supErr.push(j.S.src+" · "+j.sh+": "+((e&&e.code)||"error"));}
+    catch(e){supErr.push(j.S.src+" · "+j.sh+": "+((e&&e.message)||(e&&e.code)||"error"));}
     done++;if(done%4===0){$("supInfo").textContent="Membaca PL supplier… "+done+"/"+jobs.length+" sheet";}}
   for(let i=0;i<jobs.length;i+=4)await Promise.all(jobs.slice(i,i+4).map(run));
   supRows=out;supMatchCache.clear();supLoadedAt=Date.now();supState=out.length?"ok":"err";
@@ -1433,7 +1439,7 @@ function renderSupInfo(){const el=$("supInfo");if(!el)return;
   if(!mcp){el.innerHTML="PL supplier hanya terbaca lewat link web app Google Apps Script setelah login admin.";return;}
   if(supState==="loading"){el.textContent="Membaca PL supplier…";return;}
   if(supState==="ok"){el.textContent=supRows.length.toLocaleString("id-ID")+" baris dari "+supSourceList.map(x=>x.src).join(", ")+" · dibaca "+hhmm(supLoadedAt)+(supErr.length?" · "+supErr.length+" sheet gagal":"");el.title=supErr.join("\n");return;}
-  if(supState==="err"){el.textContent="PL supplier gagal dibaca: "+(supErr[0]||"tidak ada data")+". Pastikan akun Google Anda punya akses ke file PL.";return;}
+  if(supState==="err"){el.textContent="PL supplier gagal dibaca: "+(supErr[0]||"tidak ada data")+(supErr.length>1?" (+"+(supErr.length-1)+" lainnya)":"");el.title=supErr.join("\n");return;}
   el.textContent="PL supplier belum dimuat.";}
 /* jenis barang: kedua sisi harus jenis yang sama supaya "converter DVI to VGA" tidak cocok ke mainboard yang punya port DVI/VGA */
 const PTYPES=[["conv",/CONVERTER|KONVERTER|ADAPTER|ADAPTOR|SPLITTER|EXTENDER|DONGLE|\bHUB\b|SWITCH ?HDMI|\bOTG\b/],["kbprot",/KEYBOARD PROTECTOR|PELINDUNG KEYBOARD/],["cable",/KABEL|CABLE|\bLAN CAT|PATCH ?CORD/],
@@ -1895,8 +1901,12 @@ $("simReset").addEventListener("click",()=>{sim={};simJasa=0;$("simJasa").value=
 $("simCheck").addEventListener("click",()=>{renderCompat();const b=$("simCompat").parentNode;b.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});flash(b,"pop");});
 $("simCopy").addEventListener("click",()=>copyText($("simWa"),$("simCopyMsg")));
 /* ---------- versi & catatan pembaruan (popup hanya untuk admin) ---------- */
-const APP_VERSION="1.5.1";
-const CHANGELOG=[{v:"1.5.1",tgl:"2 Desember 2026",judul:"PL supplier langsung dari folder Drive",items:[
+const APP_VERSION="1.5.2";
+const CHANGELOG=[{v:"1.5.2",tgl:"14 Desember 2026",judul:"PL Platinum .xls terbaca lagi",items:[
+  ["fix","Error \"PL Platinum · denied\" hilang: PL Excel format lama (.xls) kini ikut dibaca, semua tab"],
+  ["fix","Dashboard tidak lagi memakai file PL lama yang sudah keluar dari folder PL ALL UPDATE"],
+  ["up","Pesan gagal baca PL sekarang menyebut nama file dan alasan sebenarnya"]]},
+ {v:"1.5.1",tgl:"2 Desember 2026",judul:"PL supplier langsung dari folder Drive",items:[
   ["up","PL Supplier membaca semua file di folder Drive PL ALL UPDATE, termasuk Excel (.xlsx) dengan banyak tab, juga di versi pratinjau claude.ai"],
   ["new","Tombol 📂 Folder PL di tab PL Supplier untuk langsung upload / ganti PL"],
   ["fix","Masa berlaku link penawaran kini juga terbaca untuk PL yang namanya tanpa tahun (mis. PL SECOND KRA 27 NOVEMBER)"]]},
